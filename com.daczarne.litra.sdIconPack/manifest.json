@@ -1,8 +1,9 @@
 {
   "Name": "Litra",
-  "Version": "0.2.0",
+  "Version": "0.3.0",
   "Description": "Icons for Logitech Litra lights, in the style of the Litra plugin's actions.",
   "Author": "Daniel Czarnievicz",
   "URL": "https://github.com/daczarne/streamdeck-icons",
-  "Icon": "icon.svg"
+  "Icon": "icon.svg",
+  "License": "LICENSE.txt"
 }
