@@ -24,7 +24,8 @@ Run them for every pack.
 1. **The download is the file the workflow built.** Its SHA-256, from `shasum -a 256` on macOS or `Get-FileHash` in PowerShell on Windows, is the one the release's notes give for it. With the GitHub CLI, `gh attestation verify <file> --repo daczarne/streamdeck-icons` passes.
 2. **It installs.** Open the file: Stream Deck asks to confirm, then installs the pack, and says it did. When an older release of the pack is installed, the new one replaces it, and the Icon Library lists only the new one.
 3. **The installed pack is the repository's.** Run [the packs' checks][packs] on it: the Icon Library lists it with as many icons as its `icons.json` has, and its icons show, are found and work on a key as they do linked.
-4. **It's removed cleanly.** Uninstall the pack from the Icon Library, with the trash can next to its name: it leaves the list at once, and the keys that use its icons keep them. Opening its file again installs it again.
+4. **It carries its license.** The installed pack's folder holds its `LICENSE.txt`: the pack's name and address, the MIT license, then the credit to Noto Sans, for a pack whose icons draw text. On macOS, the folder is in `~/Library/Application Support/com.elgato.StreamDeck/IconPacks/`, and on Windows in `%APPDATA%\Elgato\StreamDeck\IconPacks\`, which File Explorer's address bar opens as it's written.
+5. **It's removed cleanly.** Uninstall the pack from the Icon Library, with the trash can next to its name: it leaves the list at once, and the keys that use its icons keep them. Opening its file again installs it again.
 
 [packs]: packs.md
 [releases]: ../releases.md

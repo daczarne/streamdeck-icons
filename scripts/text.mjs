@@ -23,6 +23,22 @@ const LINE_PITCH = 0.286;
 // Decimal places kept in the paths: far below a pixel at any size Stream Deck shows, and short to store.
 const DECIMALS = 2;
 
+// Whether textGlyph has drawn text since takeTextDrawn last asked: a pack's build asks, to know whether its icons draw
+// the font, and its license credits it.
+let textDrawn = false;
+
+/**
+ * Whether {@link textGlyph} has drawn any text since the last call, which starts over: a pack's build calls it before
+ * and after drawing its icons, to know whether they draw the font.
+ *
+ * @returns {boolean}
+ */
+export function takeTextDrawn() {
+  const drawn = textDrawn;
+  textDrawn = false;
+  return drawn;
+}
+
 // The margin a label's letters keep from every edge of the icon, as a share of it. The key's frame and rounded corners
 // cover the very edge, and "BOTTOM", the widest label so far, keeps about 6.7%.
 const MARGIN = 0.05;
@@ -39,6 +55,7 @@ const MARGIN = 0.05;
  * @returns {string} the SVG markup of every line
  */
 export function textGlyph(size, lines, { color = "#FFFFFF" } = {}) {
+  textDrawn = true;
   const capHeight = font.tables.os2.sCapHeight / font.unitsPerEm;
   const fontSize = (CAP_HEIGHT * size) / capHeight;
   const blockHeight = CAP_HEIGHT * size + (lines.length - 1) * LINE_PITCH * size;

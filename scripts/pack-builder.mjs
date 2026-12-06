@@ -1,14 +1,16 @@
 /**
- * Builds an icon pack from its definition in `scripts/packs/`: its icons, and an `icons.json` written from the same
- * list, so every icon has its entry and the reverse. A definition lists its icons, or builds the list with the helpers
+ * Builds an icon pack from its definition in `scripts/packs/`: its icons, an `icons.json` written from the same list,
+ * so every icon has its entry and the reverse, and its `LICENSE.txt`. A definition lists its icons, or builds the list with the helpers
  * here, such as {@link plainGlyphs} and {@link tiledGlyphs} for a glyph plain and on every tile of
  * {@link TILE_SCHEMES}.
  */
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { ACCENTS, INK, TILES, WHITE } from "../src/palette.mjs";
 import { svgDoc } from "../src/svg.mjs";
+import { takeTextDrawn } from "./text.mjs";
 
 /** @import { GlyphOptions } from "../src/glyphs.mjs" */
 
@@ -74,6 +76,15 @@ const TILE_SCHEMES = [
   // off.
   { name: "honey", tile: TILES.honey, ink: INK, lit: INK, red: ACCENTS.crimson },
 ];
+
+// The repository's license, which each pack's license repeats, and the font's, whose copyright line it gives when the
+// pack's icons draw text.
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const CODE_LICENSE = path.join(ROOT, "LICENSE");
+const FONT_LICENSE = path.join(ROOT, "LICENSE-OFL.txt");
+
+// A license's paragraphs are wrapped at the width of the MIT license's lines.
+const LICENSE_WIDTH = 80;
 
 // How far an off glyph fades toward its tile: dimmer than an on one, and still readable.
 const OFF_FADE = 0.5;
@@ -193,11 +204,68 @@ export function tiledGlyphs(glyphs) {
 }
 
 /**
+ * A paragraph wrapped at {@link LICENSE_WIDTH}, between words, so a word longer than a line, such as an address, keeps
+ * a line of its own.
+ *
+ * @param {string} paragraph
+ * @returns {string}
+ */
+function wrap(paragraph) {
+  /** @type {string[]} */
+  const lines = [];
+  for (const word of paragraph.split(" ")) {
+    const last = lines.at(-1);
+    if (last !== undefined && last.length + 1 + word.length <= LICENSE_WIDTH) {
+      lines[lines.length - 1] = `${last} ${word}`;
+    } else {
+      lines.push(word);
+    }
+  }
+  return lines.join("\n");
+}
+
+/**
+ * A pack's `LICENSE.txt`: the repository's MIT license, which covers the pack's icons and the code that draws them,
+ * and, when its icons draw text, a credit to the font it's drawn with, which its own license covers.
+ *
+ * @param {{ Name: string, URL: string, Author: string }} manifest the pack's manifest
+ * @param {boolean} drawsText whether the pack's icons draw text
+ * @returns {string}
+ */
+export function packLicense(manifest, drawsText) {
+  const sections = [
+    `${manifest.Name}\n${manifest.URL}`,
+    "== The pack ==",
+    wrap(`${manifest.Author} made this pack. Its icons, and the code that draws them, are MIT licensed, as follows.`),
+    readFileSync(CODE_LICENSE, "utf8").trimEnd(),
+  ];
+  if (drawsText) {
+    const [copyright] = readFileSync(FONT_LICENSE, "utf8").split("\n");
+    sections.push(
+      "== The font ==",
+      wrap(
+        "The text on this pack's icons is art drawn with Noto Sans Bold, each letter written as a shape, so it " +
+          "shows the same on every machine.",
+      ),
+      wrap(`Noto Sans: ${copyright}`),
+      wrap(
+        "The font is licensed under the SIL Open Font License, Version 1.1, which covers the font, not what's made " +
+          "with it: https://openfontlicense.org",
+      ),
+    );
+  }
+  return `${sections.join("\n\n")}\n`;
+}
+
+/**
  * Writes a pack into its `folder`, from:
  * - `icons`, in the order the Icon Library shows them, each with a `path` for its file, a `name`, `tags`, and `draw`,
  *   which returns its markup for a given size.
  * - `logo`, the pack's own icon.
  * - `tag`, given to every icon before its own tags, so a search for it finds the whole pack.
+ *
+ * Its `LICENSE.txt` comes from its `manifest.json`, written by hand, and from whether its icons draw text (see
+ * {@link packLicense}).
  *
  * @param {Pack} pack
  * @returns {void}
@@ -206,6 +274,7 @@ export function writePack({ folder, tag, icons, logo }) {
   const root = path.resolve(folder);
   // Rewritten from scratch, so an icon removed from the list doesn't linger.
   rmSync(path.join(root, "icons"), { recursive: true, force: true });
+  takeTextDrawn();
   for (const icon of icons) {
     writeSvg(path.join(root, "icons", icon.path), icon.draw(PACK_ICON_SIZE), PACK_ICON_SIZE);
   }
@@ -213,4 +282,7 @@ export function writePack({ folder, tag, icons, logo }) {
   writeFileSync(path.join(root, "icons.json"), `${JSON.stringify(entries, null, 2)}\n`);
   console.log("wrote", path.join(root, "icons.json"));
   writeSvg(path.join(root, "icon.svg"), logo(PACK_LOGO_SIZE), PACK_LOGO_SIZE);
+  const manifest = JSON.parse(readFileSync(path.join(root, "manifest.json"), "utf8"));
+  writeFileSync(path.join(root, "LICENSE.txt"), packLicense(manifest, takeTextDrawn()));
+  console.log("wrote", path.join(root, "LICENSE.txt"));
 }
